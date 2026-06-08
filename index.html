@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>健康追踪</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ─────────────── RESET & VARS ─────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --white:   #ffffff;
+  --bg:      #f7f6f3;
+  --s50:     #f2f1ee;
+  --s100:    #e5e4df;
+  --s300:    #b8b7b0;
+  --s500:    #85847c;
+  --s700:    #47463f;
+  --s900:    #1c1b17;
+  --warm:    #c8925a;
+  --teal:    #4a9b8e;
+  --danger:  #c05a5a;
+  --r-sm:    12px;
+  --r-md:    20px;
+  --r-lg:    28px;
+}
+html, body {
+  height: 100%; background: var(--bg);
+  font-family: 'DM Sans', 'Noto Sans SC', sans-serif;
+  color: var(--s900); -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* ─────────────── LAYOUT ─────────────── */
+.app {
+  max-width: 430px; margin: 0 auto;
+  min-height: 100vh; position: relative;
+  background: var(--bg); overflow: hidden;
+}
+
+/* ─────────────── PAGES ─────────────── */
+.page { display: none; flex-direction: column; min-height: 100vh; }
+.page.active { display: flex; }
+.scroll {
+  flex: 1; overflow-y: auto;
+  padding: 0 20px calc(110px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+.scroll::-webkit-scrollbar { display: none; }
+
+/* ─────────────── STATUS BAR ─────────────── */
+.statusbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: max(14px, env(safe-area-inset-top)) 24px 0; font-size: 12px; font-weight: 500;
+  color: var(--s700); flex-shrink: 0;
+}
+.statusbar-right { display: flex; align-items: center; gap: 8px; }
+
+/* ─────────────── TYPOGRAPHY ─────────────── */
+.serif { font-family: 'DM Serif Display', serif; }
+.section-label {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--s500);
+  display: flex; align-items: center; gap: 6px;
+}
+.section-label-dot { width: 4px; height: 4px; border-radius: 50%; flex-shrink: 0; }
+
+/* ─────────────── CARDS ─────────────── */
+.card {
+  background: var(--white); border-radius: var(--r-lg);
+  border: 1px solid var(--s100); padding: 24px;
+  position: relative; overflow: hidden;
+}
+.card + .card, .card + .card-sm { margin-top: 12px; }
+.card-sm {
+  background: var(--white); border-radius: var(--r-md);
+  border: 1px solid var(--s100); padding: 20px;
+  position: relative; overflow: hidden;
+}
+
+/* ─────────────── PROGRESS BAR ─────────────── */
+.prog-track {
+  height: 3px; background: var(--s100);
+  border-radius: 10px; overflow: hidden;
+}
+.prog-fill {
+  height: 100%; border-radius: 10px;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+.prog-fill.warm  { background: var(--warm); }
+.prog-fill.teal  { background: var(--teal); }
+.prog-fill.danger{ background: var(--danger); }
+
+/* ─────────────── BUTTONS ─────────────── */
+.btn {
+  width: 100%; padding: 16px; border-radius: var(--r-md);
+  font-size: 13px; font-weight: 500; letter-spacing: 0.05em;
+  cursor: pointer; font-family: inherit;
+  border: none; transition: opacity 0.15s, transform 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn:active { opacity: 0.8; transform: scale(0.98); }
+.btn-dark  { background: var(--s900); color: var(--white); }
+.btn-ghost { background: transparent; color: var(--s700); border: 1px solid var(--s100); }
+.btn-sm {
+  padding: 9px 14px; border-radius: 10px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.04em;
+  cursor: pointer; font-family: inherit; border: 1px solid var(--s100);
+  background: transparent; color: var(--teal);
+  transition: background 0.15s;
+}
+.btn-sm:active { background: var(--s50); }
+
+/* ─────────────── BOTTOM NAV ─────────────── */
+.nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: rgba(247,246,243,0.92);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--s100);
+  padding: 12px 32px calc(28px + env(safe-area-inset-bottom));
+  display: flex; align-items: flex-start; justify-content: space-around;
+  z-index: 100;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer; padding: 4px 12px; border-radius: 10px;
+  transition: background 0.15s;
+}
+.nav-item:active { background: var(--s50); }
+.nav-label { font-size: 10px; color: var(--s500); letter-spacing: 0.04em; }
+.nav-item.on .nav-label { color: var(--s900); font-weight: 500; }
+
+/* FAB */
+.fab-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer;
+}
+.fab {
+  width: 54px; height: 54px; border-radius: 18px;
+  background: var(--s900); display: flex; align-items: center; justify-content: center;
+  transform: translateY(-20px);
+  box-shadow: 0 8px 28px rgba(28,27,23,0.22);
+  transition: transform 0.2s, box-shadow 0.2s;
+  flex-shrink: 0;
+}
+.fab:active { transform: translateY(-18px) scale(0.95); box-shadow: 0 4px 16px rgba(28,27,23,0.18); }
+.fab-label { font-size: 10px; color: var(--s500); letter-spacing: 0.04em; transform: translateY(-10px); }
+
+/* ─────────────── ANIMATIONS ─────────────── */
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(18px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.anim-1 { animation: fadeUp 0.5s ease forwards 0.05s; opacity:0; }
+.anim-2 { animation: fadeUp 0.5s ease forwards 0.15s; opacity:0; }
+.anim-3 { animation: fadeUp 0.5s ease forwards 0.25s; opacity:0; }
+.anim-4 { animation: fadeUp 0.5s ease forwards 0.35s; opacity:0; }
+.anim-5 { animation: fadeUp 0.5s ease forwards 0.45s; opacity:0; }
+
+/* ─────────────── HOME PAGE ─────────────── */
+.greeting { padding: 22px 0 20px; }
+.greeting-date { font-size: 11px; color: var(--s500); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 5px; }
+.greeting-name { font-family: 'DM Serif Display', serif; font-size: 32px; letter-spacing: -0.025em; line-height: 1.1; color: var(--s900); }
+.greeting-sub  { font-size: 13px; color: var(--s500); margin-top: 5px; font-weight: 300; }
+
+.hero-num  { font-family:'DM Serif Display',serif; font-size:56px; line-height:1; letter-spacing:-0.04em; }
+.hero-unit { font-size:14px; color:var(--s500); font-weight:300; }
+.hero-meta { font-size:12px; color:var(--s500); font-weight:300; margin: 5px 0 18px; }
+.hero-meta b { color: var(--warm); font-weight:500; }
+.prog-row  { display:flex; justify-content:space-between; margin-top:8px; }
+.prog-text { font-size:11px; color:var(--s500); }
+.prog-pct  { font-size:11px; font-weight:500; }
+
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+
+.water-btns { display:flex; gap:6px; margin-top:12px; }
+
+.macro-row { display:flex; flex-direction:column; gap:9px; }
+.macro-item { }
+.macro-head { display:flex; justify-content:space-between; margin-bottom:4px; }
+.macro-name-txt { font-size:10px; color:var(--s500); letter-spacing:0.06em; text-transform:uppercase; }
+.macro-val-txt  { font-size:10px; font-weight:500; }
+
+.log-list { margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+.log-item {
+  background:var(--white); border:1px solid var(--s100);
+  border-radius:var(--r-md); padding:16px 18px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.log-name { font-size:14px; color:var(--s900); letter-spacing:-0.01em; }
+.log-time { font-size:11px; color:var(--s500); font-weight:300; margin-top:2px; }
+.log-cal  { font-family:'DM Serif Display',serif; font-size:22px; letter-spacing:-0.02em; text-align:right; }
+.log-cal-unit { font-size:10px; color:var(--s500); font-weight:300; }
+.log-del  {
+  background:none; border:none; cursor:pointer; color:var(--s300);
+  font-size:16px; padding:4px 0 4px 12px; font-family:inherit;
+  transition:color 0.15s;
+}
+.log-del:hover { color:var(--danger); }
+
+.empty-state {
+  text-align:center; padding:40px 20px;
+  font-size:13px; color:var(--s500); font-weight:300;
+}
+.empty-state .icon { font-size:32px; margin-bottom:10px; }
+
+/* ─────────────── CAMERA PAGE ─────────────── */
+.page-header { padding: 20px 20px 0; flex-shrink:0; }
+.page-header-inner { padding: 16px 0 20px; }
+.back-btn {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:13px; color:var(--s700); background:none; border:none;
+  font-family:inherit; cursor:pointer; padding:0; letter-spacing:0.02em;
+  margin-bottom:18px;
+}
+.page-title { font-family:'DM Serif Display',serif; font-size:28px; letter-spacing:-0.025em; }
+.page-sub   { font-size:13px; color:var(--s500); margin-top:5px; font-weight:300; }
+
+.upload-zone {
+  border: 1.5px dashed var(--s300); border-radius:var(--r-lg);
+  min-height:220px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:10px;
+  cursor:pointer; transition:border-color 0.2s, background 0.2s;
+  position:relative; overflow:hidden; background:var(--white);
+}
+.upload-zone:hover  { border-color: var(--s500); }
+.upload-zone:active { background: var(--s50); }
+.upload-preview {
+  width:100%; height:100%; object-fit:cover;
+  position:absolute; top:0; left:0; border-radius:var(--r-lg);
+}
+.upload-icon-wrap {
+  width:52px; height:52px; background:var(--s50);
+  border-radius:16px; display:flex; align-items:center; justify-content:center;
+}
+.upload-hint { font-size:13px; color:var(--s700); }
+.upload-hint2{ font-size:11px; color:var(--s500); font-weight:300; }
+
+.camera-actions { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+
+/* AI Result */
+.result-wrap { margin-top:16px; }
+.result-card {
+  background:var(--white); border:1px solid var(--s100);
+  border-radius:var(--r-lg); overflow:hidden;
+  animation: fadeUp 0.4s ease;
+}
+.result-img-area {
+  width:100%; height:180px; background:var(--s50);
+  display:flex; align-items:center; justify-content:center;
+  font-size:48px; overflow:hidden;
+}
+.result-img-area img { width:100%; height:100%; object-fit:cover; }
+.result-body { padding:20px 22px; }
+.result-name { font-family:'DM Serif Display',serif; font-size:24px; letter-spacing:-0.02em; }
+.result-kcal { font-size:13px; color:var(--warm); font-weight:500; margin-top:3px; margin-bottom:16px; }
+.result-macros { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px; }
+.rmacro {
+  background:var(--s50); border-radius:12px; padding:10px;
+  text-align:center;
+}
+.rmacro-val  { font-family:'DM Serif Display',serif; font-size:20px; letter-spacing:-0.02em; }
+.rmacro-name { font-size:10px; color:var(--s500); font-weight:300; margin-top:2px; }
+.result-btns { display:flex; flex-direction:column; gap:8px; }
+
+/* Loading */
+.loading-wrap {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; padding:40px 0; gap:14px;
+}
+.spinner {
+  width:36px; height:36px; border:2.5px solid var(--s100);
+  border-top-color:var(--s900); border-radius:50%;
+  animation: spin 0.8s linear infinite;
+}
+.loading-text { font-size:13px; color:var(--s500); font-weight:300; }
+
+/* Error toast */
+.toast {
+  position:fixed; bottom:110px; left:50%; transform:translateX(-50%);
+  background:var(--s900); color:var(--white);
+  padding:12px 20px; border-radius:12px; font-size:13px;
+  opacity:0; transition:opacity 0.3s; pointer-events:none;
+  white-space:nowrap; z-index:999;
+}
+.toast.show { opacity:1; }
+
+/* ─────────────── STATS PAGE ─────────────── */
+.week-chart { }
+.chart-wrap { display:flex; align-items:flex-end; gap:6px; height:80px; margin:16px 0 10px; }
+.bar-col    { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; }
+.bar-bg     { width:100%; flex:1; display:flex; align-items:flex-end; }
+.bar-fill   { width:100%; border-radius:4px 4px 0 0; background:var(--s100); transition:height 0.6s ease; min-height:3px; }
+.bar-fill.today { background:var(--s900); }
+.bar-day    { font-size:10px; color:var(--s500); font-weight:300; }
+.bar-day.today { color:var(--s900); font-weight:500; }
+.chart-goal-line {
+  border-top:1px dashed var(--s300); margin-bottom:8px;
+  position:relative;
+}
+.chart-goal-line::after {
+  content:'目标'; position:absolute; right:0; top:-9px;
+  font-size:9px; color:var(--s300); letter-spacing:0.05em;
+}
+
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+.stat-big { font-family:'DM Serif Display',serif; font-size:44px; letter-spacing:-0.04em; line-height:1; }
+.stat-unit{ font-size:11px; color:var(--s500); font-weight:300; margin-top:3px; }
+
+/* ─────────────── SETTINGS ─────────────── */
+.settings-group { margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+.setting-row {
+  background:var(--white); border:1px solid var(--s100);
+  border-radius:var(--r-md); padding:16px 18px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.setting-label { font-size:13px; color:var(--s900); }
+.setting-sub   { font-size:11px; color:var(--s500); font-weight:300; margin-top:2px; }
+.setting-val   { font-size:13px; color:var(--s500); font-weight:300; }
+input.setting-input {
+  background:none; border:none; font-family:inherit;
+  font-size:13px; color:var(--s900); text-align:right;
+  width:80px; outline:none; padding:0;
+}
+input.api-input {
+  background: var(--s50); border:1px solid var(--s100);
+  border-radius:10px; padding:10px 14px;
+  font-family:inherit; font-size:12px; color:var(--s900);
+  width:100%; outline:none; margin-top:8px;
+  letter-spacing:0.02em;
+}
+input.api-input:focus { border-color:var(--s300); }
+.api-hint { font-size:11px; color:var(--s500); margin-top:6px; font-weight:300; line-height:1.5; }
+.api-hint a { color:var(--warm); text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══════════ HOME ═══════════ -->
+  <div class="page active" id="pg-home">
+    <div class="statusbar">
+      <span id="clock">18:24</span>
+      <div class="statusbar-right">
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="none"><rect x="0" y="4" width="3" height="7" rx="1" fill="#47463f"/><rect x="4" y="2.5" width="3" height="8.5" rx="1" fill="#47463f"/><rect x="8" y="0" width="3" height="11" rx="1" fill="#47463f"/><rect x="12" y="0" width="3" height="11" rx="1" fill="#b8b7b0"/></svg>
+        <svg width="15" height="11" viewBox="0 0 16 12" fill="none"><path d="M8 3C10.2 3 12.2 3.9 13.6 5.4L15 4C13.2 2.1 10.7 1 8 1C5.3 1 2.8 2.1 1 4L2.4 5.4C3.8 3.9 5.8 3 8 3Z" fill="#47463f"/><path d="M8 6C9.5 6 10.8 6.6 11.8 7.6L13.2 6.2C11.9 4.9 10 4 8 4C6 4 4.1 4.9 2.8 6.2L4.2 7.6C5.2 6.6 6.5 6 8 6Z" fill="#47463f"/><circle cx="8" cy="10.5" r="1.5" fill="#47463f"/></svg>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="greeting anim-1">
+        <div class="greeting-date" id="today-date">今天</div>
+        <div class="greeting-name">长点心吧</div>
+        <div class="greeting-sub">别 TM 睡吃了 &nbsp;💚</div>
+      </div>
+
+      <div class="card anim-2">
+        <div class="section-label" style="margin-bottom:18px;"><div class="section-label-dot" style="background:var(--warm);"></div>今日热量</div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
+          <div class="hero-num" id="home-cal">0</div><div class="hero-unit">kcal</div>
+        </div>
+        <div class="hero-meta">目标 <span id="goal-cal-display">1600</span> kcal &nbsp;·&nbsp; 剩余 <b id="home-remaining">1600</b> kcal</div>
+        <div class="prog-track"><div class="prog-fill warm" id="cal-bar" style="width:0%;"></div></div>
+        <div class="prog-row">
+          <div class="prog-text" id="cal-pct-text">已完成 0%</div>
+          <div class="prog-pct" style="color:var(--warm);" id="cal-frac">0 / 1600</div>
+        </div>
+      </div>
+
+      <div class="two-col anim-3">
+        <div class="card-sm">
+          <div class="section-label" style="margin-bottom:14px;"><div class="section-label-dot" style="background:var(--teal);"></div>饮水</div>
+          <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px;">
+            <div class="serif" style="font-size:34px;letter-spacing:-0.03em;" id="home-water">0</div>
+            <div style="font-size:12px;color:var(--s500);font-weight:300;">ml</div>
+          </div>
+          <div style="font-size:11px;color:var(--s500);font-weight:300;margin-bottom:12px;">目标 <span id="goal-water-display">2500</span> ml</div>
+          <div class="prog-track" style="margin-bottom:8px;"><div class="prog-fill teal" id="water-bar" style="width:0%;"></div></div>
+          <div class="prog-row" style="margin-bottom:10px;">
+            <div class="prog-text" id="water-pct">0%</div>
+            <div class="prog-pct" style="color:var(--teal);" id="water-frac">/ 2500</div>
+          </div>
+          <div class="water-btns">
+            <button class="btn-sm" onclick="addWater(300)">+300</button>
+            <button class="btn-sm" onclick="addWater(500)">+500</button>
+          </div>
+        </div>
+
+        <div class="card-sm">
+          <div class="section-label" style="margin-bottom:14px;"><div class="section-label-dot" style="background:var(--warm);"></div>今日营养</div>
+          <div class="macro-row">
+            <div class="macro-item">
+              <div class="macro-head"><span class="macro-name-txt">蛋白</span><span class="macro-val-txt" style="color:var(--teal);" id="macro-p">0g</span></div>
+              <div class="prog-track"><div class="prog-fill teal" id="mp-bar" style="width:0%;"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-head"><span class="macro-name-txt">脂肪</span><span class="macro-val-txt" id="macro-f" style="color:var(--s700);">0g</span></div>
+              <div class="prog-track"><div class="prog-fill warm" id="mf-bar" style="width:0%;"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-head"><span class="macro-name-txt">碳水</span><span class="macro-val-txt" id="macro-c" style="color:var(--s700);">0g</span></div>
+              <div class="prog-track"><div class="prog-fill" id="mc-bar" style="width:0%;background:var(--s300);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim-4" style="margin-top:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="section-label"><div class="section-label-dot" style="background:var(--s300);"></div>今日记录</div>
+        </div>
+        <div class="log-list" id="log-list">
+          <div class="empty-state"><div class="icon">🍽️</div>还没有记录，拍一张试试</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ CAMERA ═══════════ -->
+  <div class="page" id="pg-camera">
+    <div class="statusbar"><span id="clock2">18:24</span></div>
+    <div class="page-header">
+      <div class="page-header-inner">
+        <button class="back-btn" onclick="goPage('home')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> 返回
+        </button>
+        <div class="page-title">拍照识别</div>
+        <div class="page-sub">AI 自动分析热量与营养成分</div>
+      </div>
+    </div>
+    <div class="scroll" style="padding-top:4px;">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <img id="preview-img" class="upload-preview" style="display:none;" alt="preview">
+        <div id="upload-placeholder">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+            <div class="upload-icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#85847c" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#85847c" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#85847c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="upload-hint">点击选择图片</div>
+            <div class="upload-hint2">支持拍照或从相册选择</div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none;" onchange="handleImage(this)">
+
+      <div class="camera-actions" id="camera-actions">
+        <button class="btn btn-dark" onclick="document.getElementById('file-input').click()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" stroke="white" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="13" r="4" stroke="white" stroke-width="1.5"/></svg>
+          拍照 / 选择图片
+        </button>
+      </div>
+
+      <div class="loading-wrap" id="loading-wrap" style="display:none;">
+        <div class="spinner"></div>
+        <div class="loading-text">AI 识别中…</div>
+      </div>
+
+      <div class="result-wrap" id="result-wrap" style="display:none;">
+        <div class="result-card">
+          <div class="result-img-area" id="result-img-area">
+            <img id="result-thumb" alt="" style="width:100%;height:100%;object-fit:cover;display:none;">
+            <span id="result-emoji">🍲</span>
+          </div>
+          <div class="result-body">
+            <div class="result-name" id="r-name">—</div>
+            <div class="result-kcal" id="r-kcal">— kcal &nbsp;·&nbsp; AI 估算</div>
+            <div class="result-macros">
+              <div class="rmacro"><div class="rmacro-val" id="r-p">—</div><div class="rmacro-name">蛋白质 g</div></div>
+              <div class="rmacro"><div class="rmacro-val" id="r-f">—</div><div class="rmacro-name">脂肪 g</div></div>
+              <div class="rmacro"><div class="rmacro-val" id="r-c">—</div><div class="rmacro-name">碳水 g</div></div>
+            </div>
+            <div class="result-btns">
+              <button class="btn btn-dark" onclick="saveCurrentFood()">保存到今日记录</button>
+              <button class="btn btn-ghost" onclick="resetCamera()">重新选择</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ STATS ═══════════ -->
+  <div class="page" id="pg-stats">
+    <div class="statusbar"><span id="clock3">18:24</span></div>
+    <div class="page-header">
+      <div class="page-header-inner" style="padding-bottom:8px;">
+        <div class="page-title">数据统计</div>
+        <div class="page-sub">近 7 天摄入趋势</div>
+      </div>
+    </div>
+    <div class="scroll" style="padding-top:8px;">
+      <div class="card anim-1">
+        <div class="section-label" style="margin-bottom:4px;">
+          <div class="section-label-dot" style="background:var(--warm);"></div>热量趋势（kcal）
+        </div>
+        <div class="chart-wrap" id="week-chart"></div>
+        <div class="chart-goal-line"></div>
+        <div style="font-size:11px;color:var(--s500);text-align:right;" id="week-avg">本周平均 — kcal</div>
+      </div>
+
+      <div class="stats-grid anim-2">
+        <div class="card-sm">
+          <div class="section-label" style="margin-bottom:14px;"><div class="section-label-dot" style="background:var(--teal);"></div>今日饮水</div>
+          <div class="stat-big" id="stat-water">0</div>
+          <div class="stat-unit">ml / 目标 <span id="stat-water-goal">2500</span></div>
+        </div>
+        <div class="card-sm">
+          <div class="section-label" style="margin-bottom:14px;"><div class="section-label-dot" style="background:var(--warm);"></div>今日热量</div>
+          <div class="stat-big" id="stat-cal">0</div>
+          <div class="stat-unit">kcal / <span id="stat-cal-goal">1600</span></div>
+        </div>
+      </div>
+
+      <div class="anim-3" style="margin-top:20px;">
+        <div class="section-label" style="margin-bottom:10px;">
+          <div class="section-label-dot" style="background:var(--s300);"></div>近期记录
+        </div>
+        <div id="stats-log-list" class="log-list">
+          <div class="empty-state"><div class="icon">📊</div>暂无记录</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SETTINGS ═══════════ -->
+  <div class="page" id="pg-settings">
+    <div class="statusbar"><span id="clock4">18:24</span></div>
+    <div class="page-header">
+      <div class="page-header-inner" style="padding-bottom:8px;">
+        <div class="page-title">设置</div>
+        <div class="page-sub">个人目标与 API 配置</div>
+      </div>
+    </div>
+    <div class="scroll" style="padding-top:8px;">
+      <div class="card anim-1">
+        <div class="section-label" style="margin-bottom:12px;">
+          <div class="section-label-dot" style="background:var(--warm);"></div>Gemini API Key
+        </div>
+        <input class="api-input" type="password" id="api-key-input"
+          placeholder="粘贴你的 Gemini API Key"
+          oninput="saveApiKey(this.value)">
+        <div class="api-hint">
+          前往 <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a> 免费获取 API Key，自己用完全够。
+        </div>
+        <div style="margin-top:12px;">
+          <div id="api-status" style="font-size:12px;color:var(--s500);font-weight:300;">未配置</div>
+        </div>
+      </div>
+
+      <div class="card anim-2" style="margin-top:12px;">
+        <div class="section-label" style="margin-bottom:14px;">
+          <div class="section-label-dot" style="background:var(--s300);"></div>每日目标
+        </div>
+        <div class="settings-group">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">热量目标</div>
+              <div class="setting-sub">推荐 1200–2000 kcal</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input class="setting-input" type="number" id="goal-cal-input"
+                value="1600" min="800" max="4000"
+                oninput="saveGoals()">
+              <span class="setting-val">kcal</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">饮水目标</div>
+              <div class="setting-sub">推荐 2000–3000 ml</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input class="setting-input" type="number" id="goal-water-input"
+                value="2500" min="1000" max="5000"
+                oninput="saveGoals()">
+              <span class="setting-val">ml</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card anim-3" style="margin-top:12px;">
+        <div class="section-label" style="margin-bottom:14px;">
+          <div class="section-label-dot" style="background:var(--danger);"></div>数据管理
+        </div>
+        <div class="settings-group">
+          <div class="setting-row" style="cursor:pointer;" onclick="clearTodayData()">
+            <div class="setting-label">清空今日记录</div>
+            <div class="setting-val" style="color:var(--danger);">清空 →</div>
+          </div>
+          <div class="setting-row" style="cursor:pointer;" onclick="clearAllData()">
+            <div class="setting-label">清空所有数据</div>
+            <div class="setting-val" style="color:var(--danger);">清空 →</div>
+          </div>
+        </div>
+      </div>
+      <div style="height:20px;"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ NAV ═══════════ -->
+  <div class="nav">
+    <div class="nav-item on" id="nav-home" onclick="goPage('home')">
+      <div class="nav-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="#1c1b17" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9 22V12h6v10" stroke="#1c1b17" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="nav-label">首页</div>
+    </div>
+    <div class="fab-wrap" onclick="goPage('camera')">
+      <div class="fab">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="12" cy="13" r="4" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="fab-label">记录</div>
+    </div>
+    <div class="nav-item" id="nav-stats" onclick="goPage('stats')">
+      <div class="nav-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M18 20V10M12 20V4M6 20v-6" stroke="#b8b7b0" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="nav-label">统计</div>
+    </div>
+    <div class="nav-item" id="nav-settings" onclick="goPage('settings')">
+      <div class="nav-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3" stroke="#b8b7b0" stroke-width="1.5"/>
+          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="#b8b7b0" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="nav-label">设置</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   STORAGE HELPERS
+════════════════════════════════════════ */
+const todayKey = () => 'ht_' + new Date().toISOString().slice(0, 10);
+
+function getToday() {
+  const raw = localStorage.getItem(todayKey());
+  return raw ? JSON.parse(raw) : { calories: 0, water: 0, protein: 0, fat: 0, carbs: 0, logs: [] };
+}
+function saveToday(data) {
+  localStorage.setItem(todayKey(), JSON.stringify(data));
+}
+function getGoals() {
+  const raw = localStorage.getItem('ht_goals');
+  return raw ? JSON.parse(raw) : { cal: 1600, water: 2500 };
+}
+function getApiKey() {
+  return localStorage.getItem('ht_apikey') || '';
+}
+
+/* ════════════════════════════════════════
+   CLOCK
+════════════════════════════════════════ */
+function updateClock() {
+  const t = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  ['clock', 'clock2', 'clock3', 'clock4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t;
+  });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ════════════════════════════════════════
+   PAGE ROUTING
+════════════════════════════════════════ */
+function goPage(id) {
+  // Switch pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('pg-' + id).classList.add('active');
+
+  // Update nav highlight
+  const navMap = { home: 'nav-home', stats: 'nav-stats', settings: 'nav-settings' };
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.remove('on');
+    el.querySelectorAll('path, circle').forEach(p => p.setAttribute('stroke', '#b8b7b0'));
+  });
+  if (navMap[id]) {
+    const navEl = document.getElementById(navMap[id]);
+    if (navEl) {
+      navEl.classList.add('on');
+      navEl.querySelectorAll('path, circle').forEach(p => p.setAttribute('stroke', '#1c1b17'));
+    }
+  }
+
+  // Render page content
+  if (id === 'home')     renderHome();
+  if (id === 'stats')    renderStats();
+  if (id === 'settings') renderSettings();
+  if (id === 'camera')   resetCamera();
+
+  window.scrollTo(0, 0);
+}
+
+/* ════════════════════════════════════════
+   HOME
+════════════════════════════════════════ */
+function renderHome() {
+  const data  = getToday();
+  const goals = getGoals();
+
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('zh-CN', {
+    month: 'long', day: 'numeric', weekday: 'long'
+  });
+
+  const calPct = Math.min(Math.round(data.calories / goals.cal * 100), 100);
+  document.getElementById('home-cal').textContent        = data.calories;
+  document.getElementById('home-remaining').textContent  = Math.max(goals.cal - data.calories, 0);
+  document.getElementById('goal-cal-display').textContent= goals.cal;
+  document.getElementById('cal-bar').style.width         = calPct + '%';
+  document.getElementById('cal-pct-text').textContent    = `已完成 ${calPct}%`;
+  document.getElementById('cal-frac').textContent        = `${data.calories} / ${goals.cal}`;
+
+  const watPct = Math.min(Math.round(data.water / goals.water * 100), 100);
+  document.getElementById('home-water').textContent         = data.water;
+  document.getElementById('goal-water-display').textContent = goals.water;
+  document.getElementById('water-bar').style.width          = watPct + '%';
+  document.getElementById('water-pct').textContent          = watPct + '%';
+  document.getElementById('water-frac').textContent         = `/ ${goals.water}`;
+
+  document.getElementById('macro-p').textContent = data.protein + 'g';
+  document.getElementById('macro-f').textContent = data.fat + 'g';
+  document.getElementById('macro-c').textContent = data.carbs + 'g';
+  document.getElementById('mp-bar').style.width  = Math.min(Math.round(data.protein / 100 * 100), 100) + '%';
+  document.getElementById('mf-bar').style.width  = Math.min(Math.round(data.fat / 55 * 100), 100) + '%';
+  document.getElementById('mc-bar').style.width  = Math.min(Math.round(data.carbs / 200 * 100), 100) + '%';
+
+  const list = document.getElementById('log-list');
+  if (data.logs.length) {
+    list.innerHTML = [...data.logs].reverse().map(log => `
+      <div class="log-item">
+        <div>
+          <div class="log-name">${log.name}</div>
+          <div class="log-time">${new Date(log.ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div>
+            <div class="log-cal">${log.calories}</div>
+            <div class="log-cal-unit">kcal</div>
+          </div>
+          <button class="log-del" onclick="deleteLog(${log.id})">✕</button>
+        </div>
+      </div>`).join('');
+  } else {
+    list.innerHTML = '<div class="empty-state"><div class="icon">🍽️</div>还没有记录，拍一张试试</div>';
+  }
+}
+
+function addWater(ml) {
+  const d = getToday();
+  d.water = Math.min(d.water + ml, 9999);
+  saveToday(d);
+  renderHome();
+  showToast(`已记录 +${ml}ml 💧`);
+}
+
+function deleteLog(id) {
+  const d = getToday();
+  const log = d.logs.find(l => l.id === id);
+  if (!log) return;
+  d.logs     = d.logs.filter(l => l.id !== id);
+  d.calories = Math.max(d.calories - log.calories, 0);
+  d.protein  = +Math.max(d.protein - log.protein, 0).toFixed(1);
+  d.fat      = +Math.max(d.fat - log.fat, 0).toFixed(1);
+  d.carbs    = +Math.max(d.carbs - log.carbs, 0).toFixed(1);
+  saveToday(d);
+  renderHome();
+}
+
+/* ════════════════════════════════════════
+   CAMERA / AI
+════════════════════════════════════════ */
+function resetCamera() {
+  const preview = document.getElementById('preview-img');
+  const placeholder = document.getElementById('upload-placeholder');
+  const actions = document.getElementById('camera-actions');
+  const loading = document.getElementById('loading-wrap');
+  const result  = document.getElementById('result-wrap');
+  const fileInput = document.getElementById('file-input');
+
+  if (preview)     { preview.style.display = 'none'; preview.src = ''; }
+  if (placeholder) placeholder.style.display = '';
+  if (actions)     actions.style.display = '';
+  if (loading)     loading.style.display = 'none';
+  if (result)      result.style.display = 'none';
+  if (fileInput)   fileInput.value = '';
+  window.currentFoodData = null;
+}
+
+async function handleImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    showToast('请先在设置中配置 API Key');
+    goPage('settings');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    const preview = document.getElementById('preview-img');
+    preview.src = dataUrl;
+    preview.style.display = 'block';
+    document.getElementById('upload-placeholder').style.display = 'none';
+    document.getElementById('camera-actions').style.display = 'none';
+    document.getElementById('loading-wrap').style.display = '';
+    document.getElementById('result-wrap').style.display = 'none';
+
+    identifyWithGemini(dataUrl.split(',')[1], file.type, dataUrl);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function identifyWithGemini(base64, mimeType, dataUrl) {
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${getApiKey()}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { inline_data: { mime_type: mimeType, data: base64 } },
+            { text: '请识别图中食物，仅返回纯JSON，不要任何说明文字或代码块标记：{"name":"食物名称","calories":数字,"protein":数字,"fat":数字,"carbs":数字}' }
+          ]
+        }]
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      throw new Error(data.error.message || 'API 错误');
+    }
+
+    const rawText = data.candidates[0].content.parts[0].text;
+    const cleaned = rawText.replace(/```json|```/g, '').trim();
+    const result  = JSON.parse(cleaned);
+
+    document.getElementById('loading-wrap').style.display = 'none';
+    document.getElementById('result-wrap').style.display  = '';
+
+    // Show thumb in result area
+    const thumb = document.getElementById('result-thumb');
+    const emoji = document.getElementById('result-emoji');
+    if (dataUrl) {
+      thumb.src = dataUrl;
+      thumb.style.display = 'block';
+      emoji.style.display = 'none';
+    }
+
+    document.getElementById('r-name').textContent = result.name;
+    document.getElementById('r-kcal').textContent = result.calories + ' kcal · AI 估算';
+    document.getElementById('r-p').textContent    = result.protein;
+    document.getElementById('r-f').textContent    = result.fat;
+    document.getElementById('r-c').textContent    = result.carbs;
+
+    window.currentFoodData = result;
+
+  } catch (err) {
+    document.getElementById('loading-wrap').style.display = 'none';
+    document.getElementById('camera-actions').style.display = '';
+    showToast('识别失败：' + (err.message || '请检查 API Key'));
+    console.error(err);
+  }
+}
+
+function saveCurrentFood() {
+  if (!window.currentFoodData) return;
+  const d    = getToday();
+  const food = window.currentFoodData;
+  d.calories += food.calories;
+  d.protein   = +(d.protein + (food.protein || 0)).toFixed(1);
+  d.fat       = +(d.fat + (food.fat || 0)).toFixed(1);
+  d.carbs     = +(d.carbs + (food.carbs || 0)).toFixed(1);
+  d.logs.push({ ...food, id: Date.now(), ts: new Date().toISOString() });
+  saveToday(d);
+  showToast('已保存 ✓');
+  goPage('home');
+}
+
+/* ════════════════════════════════════════
+   STATS
+════════════════════════════════════════ */
+function renderStats() {
+  const goals = getGoals();
+  const today = getToday();
+
+  // Stats cards
+  document.getElementById('stat-water').textContent      = today.water;
+  document.getElementById('stat-water-goal').textContent = goals.water;
+  document.getElementById('stat-cal').textContent        = today.calories;
+  document.getElementById('stat-cal-goal').textContent   = goals.cal;
+
+  // Build 7-day data
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = 'ht_' + d.toISOString().slice(0, 10);
+    const raw = localStorage.getItem(key);
+    const dayData = raw ? JSON.parse(raw) : { calories: 0, logs: [] };
+    const labels = ['日', '一', '二', '三', '四', '五', '六'];
+    days.push({ label: labels[d.getDay()], cal: dayData.calories, isToday: i === 0, logs: dayData.logs || [] });
+  }
+
+  // Week chart
+  const maxCal = Math.max(...days.map(d => d.cal), goals.cal, 1);
+  const chart = document.getElementById('week-chart');
+  chart.innerHTML = days.map(day => `
+    <div class="bar-col">
+      <div class="bar-bg">
+        <div class="bar-fill ${day.isToday ? 'today' : ''}"
+          style="height:${Math.round(day.cal / maxCal * 100)}%"></div>
+      </div>
+      <div class="bar-day ${day.isToday ? 'today' : ''}">${day.label}</div>
+    </div>`).join('');
+
+  // Average
+  const withData = days.filter(d => d.cal > 0);
+  const avg = withData.length ? Math.round(withData.reduce((s, d) => s + d.cal, 0) / withData.length) : 0;
+  document.getElementById('week-avg').textContent = avg ? `本周平均 ${avg} kcal` : '本周平均 — kcal';
+
+  // Recent logs (all days combined, latest first)
+  const allLogs = [];
+  days.forEach(day => {
+    (day.logs || []).forEach(log => allLogs.push(log));
+  });
+  allLogs.sort((a, b) => new Date(b.ts) - new Date(a.ts));
+
+  const statsList = document.getElementById('stats-log-list');
+  if (allLogs.length) {
+    statsList.innerHTML = allLogs.slice(0, 20).map(log => `
+      <div class="log-item">
+        <div>
+          <div class="log-name">${log.name}</div>
+          <div class="log-time">${new Date(log.ts).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} ${new Date(log.ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+        <div>
+          <div class="log-cal">${log.calories}</div>
+          <div class="log-cal-unit">kcal</div>
+        </div>
+      </div>`).join('');
+  } else {
+    statsList.innerHTML = '<div class="empty-state"><div class="icon">📊</div>暂无记录</div>';
+  }
+}
+
+/* ════════════════════════════════════════
+   SETTINGS  ← 这是修复的核心
+════════════════════════════════════════ */
+function renderSettings() {
+  const key = getApiKey();
+  const goals = getGoals();
+
+  // 回填 API Key 输入框
+  const keyInput = document.getElementById('api-key-input');
+  if (keyInput) keyInput.value = key;
+
+  // 更新 API Key 状态显示
+  updateApiStatus(key);
+
+  // 回填目标值
+  const calInput   = document.getElementById('goal-cal-input');
+  const waterInput = document.getElementById('goal-water-input');
+  if (calInput)   calInput.value   = goals.cal;
+  if (waterInput) waterInput.value = goals.water;
+}
+
+function updateApiStatus(key) {
+  const status = document.getElementById('api-status');
+  if (!status) return;
+  if (key && key.length > 0) {
+    const masked = key.slice(0, 8) + '••••••••' + key.slice(-4);
+    status.textContent = '✓ 已配置：' + masked;
+    status.style.color = 'var(--teal)';
+  } else {
+    status.textContent = '未配置';
+    status.style.color = 'var(--s500)';
+  }
+}
+
+function saveApiKey(val) {
+  localStorage.setItem('ht_apikey', val.trim());
+  updateApiStatus(val.trim());
+}
+
+function saveGoals() {
+  const cal   = parseInt(document.getElementById('goal-cal-input').value)   || 1600;
+  const water = parseInt(document.getElementById('goal-water-input').value) || 2500;
+  localStorage.setItem('ht_goals', JSON.stringify({ cal, water }));
+}
+
+function clearTodayData() {
+  if (!confirm('确认清空今日所有记录？')) return;
+  localStorage.removeItem(todayKey());
+  renderHome();
+  showToast('今日记录已清空');
+}
+
+function clearAllData() {
+  if (!confirm('确认清空所有历史数据？此操作不可恢复。')) return;
+  Object.keys(localStorage)
+    .filter(k => k.startsWith('ht_'))
+    .forEach(k => localStorage.removeItem(k));
+  renderHome();
+  showToast('所有数据已清空');
+}
+
+/* ════════════════════════════════════════
+   TOAST
+════════════════════════════════════════ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  goPage('home');
+});
+</script>
+</body>
+</html>
